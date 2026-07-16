@@ -1,0 +1,1094 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bike Bin Jumper</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f6f1d8;
+      --muted: #bfc2a8;
+      --sky: #3f6d86;
+      --sky-deep: #243f5f;
+      --road: #3a3a45;
+      --road-edge: #24242e;
+      --rubber: #15151b;
+      --metal: #c7d1c5;
+      --bike: #efcf5a;
+      --shirt: #f26d5b;
+      --bin: #418e61;
+      --bin-dark: #24533d;
+      --danger: #e64f45;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at 22% 18%, rgba(242, 207, 91, 0.18), transparent 23rem),
+        linear-gradient(180deg, #1b253d 0%, #182035 100%);
+      color: var(--ink);
+      font-family: "Press Start 2P", "Courier New", Courier, monospace;
+      font-smooth: never;
+      -webkit-font-smoothing: none;
+      transition: background 180ms linear;
+    }
+
+    main {
+      width: min(960px, calc(100vw - 24px));
+      display: grid;
+      gap: 12px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      letter-spacing: 0;
+      text-shadow: 2px 2px 0 #11131d;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1rem, 3vw, 1.9rem);
+      font-weight: 700;
+      color: var(--bike);
+    }
+
+    .stats {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      font-size: 0.72rem;
+    }
+
+    .pill {
+      border: 3px solid #11131d;
+      background: rgba(20, 22, 32, 0.72);
+      padding: 7px 10px;
+      box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.35);
+    }
+
+    .game-shell {
+      position: relative;
+      border: 5px solid #11131d;
+      background: #11131d;
+      box-shadow: 0 16px 0 rgba(0, 0, 0, 0.25);
+      image-rendering: pixelated;
+    }
+
+    .game-menu-button {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 2;
+      border: 3px solid #11131d;
+      background: rgba(239, 207, 90, 0.94);
+      color: #11131d;
+      padding: 7px 10px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.35);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      image-rendering: pixelated;
+      background: var(--sky);
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: block;
+      padding: 0;
+      pointer-events: none;
+    }
+
+    .panel {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background:
+        linear-gradient(180deg, rgba(52, 61, 84, 0.97), rgba(17, 20, 32, 0.98));
+      padding: clamp(18px, 4vw, 42px);
+      text-align: center;
+      box-shadow: inset 0 0 0 5px #11131d;
+      pointer-events: auto;
+      display: grid;
+      place-items: center;
+    }
+
+    .panel[hidden] {
+      display: none;
+    }
+
+    .panel h2 {
+      margin: 0 0 10px;
+      font-size: clamp(1.5rem, 5vw, 3.2rem);
+      color: var(--bike);
+    }
+
+    .panel p {
+      margin: 8px 0;
+      color: var(--ink);
+    }
+
+    .keys {
+      color: var(--muted);
+      font-size: 0.7rem;
+    }
+
+    .menu-actions {
+      display: grid;
+      gap: 10px;
+      width: min(280px, 100%);
+      margin: 14px auto 0;
+    }
+
+    .menu-view {
+      width: min(720px, 100%);
+    }
+
+    .menu-button {
+      border: 4px solid #11131d;
+      background: var(--bike);
+      color: #11131d;
+      padding: 10px 18px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.42);
+      image-rendering: pixelated;
+    }
+
+    .menu-button.secondary {
+      background: #dfe7d8;
+    }
+
+    .menu-button:hover {
+      transform: translate(1px, 1px);
+      box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.42);
+    }
+
+    .store {
+      margin-top: 14px;
+      display: grid;
+      gap: 8px;
+      text-align: left;
+    }
+
+    .menu-view[hidden] {
+      display: none;
+    }
+
+    .store-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .store-section {
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin-top: 4px;
+    }
+
+    .store-items {
+      display: grid;
+      gap: 7px;
+      max-height: 245px;
+      overflow: auto;
+      padding-right: 4px;
+    }
+
+    .store-item {
+      display: grid;
+      grid-template-columns: 22px 1fr auto;
+      align-items: center;
+      gap: 8px;
+      border: 3px solid #11131d;
+      background: rgba(10, 12, 18, 0.32);
+      padding: 7px;
+    }
+
+    .swatch {
+      width: 18px;
+      height: 18px;
+      border: 3px solid #11131d;
+      box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.32);
+    }
+
+    .store-item span {
+      font-size: 0.85rem;
+    }
+
+    .store-item button {
+      border: 3px solid #11131d;
+      background: var(--bike);
+      color: #11131d;
+      padding: 5px 8px;
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .store-item button:disabled {
+      cursor: default;
+      opacity: 0.58;
+    }
+
+    .hint {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      text-shadow: 2px 2px 0 #11131d;
+    }
+
+    @media (max-width: 560px) {
+      main {
+        width: min(100vw - 12px, 960px);
+        gap: 8px;
+      }
+
+      .stats {
+        width: 100%;
+        justify-content: space-between;
+        font-size: 0.82rem;
+      }
+
+      .pill {
+        padding: 6px 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="topbar">
+      <h1>Bike Bin Jumper</h1>
+      <div class="stats" aria-live="polite">
+        <div class="pill">Score <span id="score">0</span></div>
+        <div class="pill">High Score <span id="best">0</span></div>
+        <div class="pill">Speed <span id="speed">1x</span></div>
+      </div>
+    </div>
+
+    <section class="game-shell" aria-label="Pixel 2D bike jumping game">
+      <canvas id="game" width="960" height="540"></canvas>
+      <button class="game-menu-button" id="menuButton" type="button" hidden>Menu</button>
+      <div class="overlay">
+        <div class="panel" id="message">
+          <div class="menu-view" id="homeView">
+            <h2>Bike Bin Jumper</h2>
+            <p id="menuSummary">Jump bins and dumpsters, keep moving, and cash in your score for better rides.</p>
+            <p class="keys">Space / Up Arrow / Tap: jump · R: restart</p>
+            <div class="menu-actions">
+              <button class="menu-button" id="startButton" type="button">Start Ride</button>
+              <button class="menu-button secondary" id="storeButton" type="button">Store</button>
+            </div>
+          </div>
+          <div class="menu-view store" id="storeView" aria-label="Bike store" hidden>
+            <div class="store-head">
+              <span>Bike Store</span>
+              <span><span id="points">0</span> pts</span>
+            </div>
+            <div class="store-items" id="storeItems"></div>
+            <button class="menu-button secondary" id="backButton" type="button">Back</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="hint">Time your jump just before each obstacle. Holding Space gives a little extra lift.</div>
+  </main>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const scoreEl = document.getElementById("score");
+    const bestEl = document.getElementById("best");
+    const speedEl = document.getElementById("speed");
+    const message = document.getElementById("message");
+    const homeView = document.getElementById("homeView");
+    const storeView = document.getElementById("storeView");
+    const menuSummary = document.getElementById("menuSummary");
+    const startButton = document.getElementById("startButton");
+    const storeButton = document.getElementById("storeButton");
+    const backButton = document.getElementById("backButton");
+    const menuButton = document.getElementById("menuButton");
+    const pointsEl = document.getElementById("points");
+    const storeItemsEl = document.getElementById("storeItems");
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+
+    const W = canvas.width;
+    const H = canvas.height;
+    const floorY = 414;
+    const gravity = 1850;
+    const jumpVelocity = -720;
+    const holdLift = -980;
+    const palette = {
+      light: {
+        skyTop: "#5aa0bd",
+        skyMid: "#9ec27a",
+        skyBottom: "#6b5d62",
+        sun: "#ffd35e",
+        sunCore: "#fff08a",
+        cloud: "rgba(255, 248, 219, 0.9)",
+        farBuilding: "#506b7f",
+        farBuildings: ["#506b7f", "#6d5f7f", "#44727a", "#7a6652", "#5f7a5c"],
+        nearBuilding: "#304766",
+        nearBuildings: ["#304766", "#7a475a", "#476c56", "#6d5b3d", "#455c7a", "#6d426d"],
+        window: "#ffd35e",
+        roadTop: "#56566b",
+        roadMid: "#3a3a4c",
+        roadDark: "#20202b",
+        curb: "#d9decf",
+        lane: "#ffd55f",
+        shadow: "rgba(12, 14, 24, 0.35)"
+      },
+      dark: {
+        skyTop: "#05060a",
+        skyMid: "#141625",
+        skyBottom: "#f4f4ed",
+        sun: "#f7f7ef",
+        sunCore: "#05060a",
+        cloud: "rgba(255, 255, 255, 0.94)",
+        farBuilding: "#262a36",
+        farBuildings: ["#262a36", "#30293b", "#21353b", "#3a3027", "#263529"],
+        nearBuilding: "#10121b",
+        nearBuildings: ["#10121b", "#2d1f2b", "#1b2c26", "#30271e", "#1e2938", "#2c2135"],
+        window: "#f4f4ed",
+        roadTop: "#3b3b48",
+        roadMid: "#24242f",
+        roadDark: "#101017",
+        curb: "#f4f4ed",
+        lane: "#f4f4ed",
+        shadow: "rgba(0, 0, 0, 0.48)"
+      }
+    };
+    const player = {
+      x: 135,
+      y: floorY,
+      w: 74,
+      h: 72,
+      vy: 0,
+      onGround: true,
+      jumpHeld: false,
+      holdTimer: 0
+    };
+    const storeItems = [
+      { id: "gold", name: "Gold Frame", cost: 0, color: "#efcf5a", shine: "#fff08a" },
+      { id: "red", name: "Red Frame", cost: 100, color: "#e8504f", shine: "#ff9a7f" },
+      { id: "blue", name: "Blue Frame", cost: 100, color: "#4f8fe8", shine: "#9ed0ff" },
+      { id: "green", name: "Green Frame", cost: 120, color: "#55b86a", shine: "#a9efa8" },
+      { id: "purple", name: "Purple Frame", cost: 150, color: "#a05be8", shine: "#ddb4ff" }
+    ];
+    const rideItems = [
+      { id: "bike", name: "Street Bike", cost: 0, color: "#efcf5a" },
+      { id: "motorcycle", name: "Motorcycle", cost: 250, color: "#2b2b34" },
+      { id: "broom", name: "Flying Broom", cost: 300, color: "#9a693f" }
+    ];
+
+    let bins = [];
+    let clouds = [];
+    let particles = [];
+    let spawnTimer = 0;
+    let distance = 0;
+    let score = 0;
+    let best = Number(localStorage.getItem("bike-bin-best") || 0);
+    let speed = 280;
+    let state = "ready";
+    let last = performance.now();
+    let wheelSpin = 0;
+    let roadScroll = 0;
+    let backgroundMode = "light";
+    let audioContext;
+    let points = Number(localStorage.getItem("bike-bin-points") || 0);
+    let ownedPaints = JSON.parse(localStorage.getItem("bike-bin-owned-paints") || "[\"gold\"]");
+    let selectedPaint = localStorage.getItem("bike-bin-selected-paint") || "gold";
+    let ownedRides = JSON.parse(localStorage.getItem("bike-bin-owned-rides") || "[\"bike\"]");
+    let selectedRide = localStorage.getItem("bike-bin-selected-ride") || "bike";
+
+    bestEl.textContent = best;
+    updateStore();
+
+    function reset() {
+      bins = [];
+      clouds = [
+        { x: 140, y: 88, s: 1.0 },
+        { x: 450, y: 58, s: 0.8 },
+        { x: 760, y: 102, s: 1.15 }
+      ];
+      particles = [];
+      spawnTimer = 1.1;
+      distance = 0;
+      score = 0;
+      speed = 280;
+      wheelSpin = 0;
+      roadScroll = 0;
+      backgroundMode = "light";
+      player.y = floorY;
+      player.vy = 0;
+      player.onGround = true;
+      player.jumpHeld = false;
+      player.holdTimer = 0;
+      state = "playing";
+      message.hidden = true;
+      menuButton.hidden = false;
+      updateHud();
+    }
+
+    function showHomeMenu(summary = "Jump bins and dumpsters, keep moving, and cash in your score for better rides.", startText = "Start Ride") {
+      homeView.hidden = false;
+      storeView.hidden = true;
+      message.hidden = false;
+      menuButton.hidden = true;
+      menuSummary.textContent = summary;
+      startButton.textContent = startText;
+      updateStore();
+    }
+
+    function showStoreMenu() {
+      homeView.hidden = true;
+      storeView.hidden = false;
+      message.hidden = false;
+      menuButton.hidden = true;
+      updateStore();
+    }
+
+    function jump() {
+      if (state !== "playing") {
+        if (!storeView.hidden) return;
+        reset();
+        return;
+      }
+      if (player.onGround) {
+        player.vy = jumpVelocity;
+        player.onGround = false;
+        player.holdTimer = 0.16;
+        playJumpBeep();
+        spawnDust(player.x + 20, floorY + 16, 8);
+      }
+    }
+
+    function gameOver() {
+      if (state === "over") return;
+      state = "over";
+      points += score * 10;
+      best = Math.max(best, score);
+      saveStore();
+      localStorage.setItem("bike-bin-best", String(best));
+      bestEl.textContent = best;
+      showHomeMenu(`Crash! You cleared ${score} obstacles and earned ${score * 10} points.`, "Ride Again");
+      playCrashSound();
+      spawnDust(player.x + 54, player.y + 40, 18);
+    }
+
+    function updateHud() {
+      scoreEl.textContent = score;
+      speedEl.textContent = `${(speed / 280).toFixed(1)}x`;
+    }
+
+    function currentPaint() {
+      return storeItems.find(item => item.id === selectedPaint) || storeItems[0];
+    }
+
+    function currentRide() {
+      return rideItems.find(item => item.id === selectedRide) || rideItems[0];
+    }
+
+    function saveStore() {
+      localStorage.setItem("bike-bin-points", String(points));
+      localStorage.setItem("bike-bin-owned-paints", JSON.stringify(ownedPaints));
+      localStorage.setItem("bike-bin-selected-paint", selectedPaint);
+      localStorage.setItem("bike-bin-owned-rides", JSON.stringify(ownedRides));
+      localStorage.setItem("bike-bin-selected-ride", selectedRide);
+    }
+
+    function addStoreSection(title) {
+      const section = document.createElement("div");
+      section.className = "store-section";
+      section.textContent = title;
+      storeItemsEl.append(section);
+    }
+
+    function addStoreItem(item, owned, selected, onChoose) {
+        const row = document.createElement("div");
+        row.className = "store-item";
+
+        const swatch = document.createElement("div");
+        swatch.className = "swatch";
+        swatch.style.background = item.color;
+
+        const label = document.createElement("span");
+        label.textContent = `${item.name} · ${item.cost} pts`;
+
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = selected ? "Equipped" : owned ? "Equip" : "Buy";
+        button.disabled = selected || (!owned && points < item.cost);
+        button.addEventListener("click", onChoose);
+
+        row.append(swatch, label, button);
+        storeItemsEl.append(row);
+    }
+
+    function updateStore() {
+      pointsEl.textContent = points;
+      storeItemsEl.innerHTML = "";
+
+      addStoreSection("Paints");
+      storeItems.forEach(item => {
+        addStoreItem(item, ownedPaints.includes(item.id), selectedPaint === item.id, () => {
+          if (!ownedPaints.includes(item.id)) {
+            if (points < item.cost) return;
+            points -= item.cost;
+            ownedPaints.push(item.id);
+          }
+          selectedPaint = item.id;
+          saveStore();
+          updateStore();
+        });
+      });
+
+      addStoreSection("Rides");
+      rideItems.forEach(item => {
+        addStoreItem(item, ownedRides.includes(item.id), selectedRide === item.id, () => {
+          if (!ownedRides.includes(item.id)) {
+            if (points < item.cost) return;
+            points -= item.cost;
+            ownedRides.push(item.id);
+          }
+          selectedRide = item.id;
+          saveStore();
+          updateStore();
+        });
+      });
+    }
+
+    function playJumpBeep() {
+      const context = getAudioContext();
+      if (!context) return;
+
+      const now = context.currentTime;
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = "square";
+      oscillator.frequency.setValueAtTime(520, now);
+      oscillator.frequency.exponentialRampToValueAtTime(820, now + 0.08);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.11, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start(now);
+      oscillator.stop(now + 0.13);
+    }
+
+    function getAudioContext() {
+      if (!AudioContext) return null;
+      audioContext = audioContext || new AudioContext();
+      if (audioContext.state === "suspended") {
+        audioContext.resume();
+      }
+      return audioContext;
+    }
+
+    function playCrashSound() {
+      const context = getAudioContext();
+      if (!context) return;
+
+      const now = context.currentTime;
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = "sawtooth";
+      oscillator.frequency.setValueAtTime(190, now);
+      oscillator.frequency.exponentialRampToValueAtTime(58, now + 0.24);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.18, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start(now);
+      oscillator.stop(now + 0.3);
+    }
+
+    function spawnBin() {
+      const isDumpster = Math.random() < 0.38;
+      const width = isDumpster ? 102 + Math.random() * 24 : 42 + Math.random() * 12;
+      bins.push({
+        x: W + 30,
+        y: floorY + 22,
+        w: width,
+        h: isDumpster ? 68 : 58,
+        type: isDumpster ? "dumpster" : "bin",
+        passed: false,
+        wobble: Math.random() * Math.PI
+      });
+      spawnTimer = Math.max(0.75, 1.45 - distance / 12000) + Math.random() * 0.55;
+    }
+
+    function spawnDust(x, y, count) {
+      for (let i = 0; i < count; i += 1) {
+        particles.push({
+          type: "dust",
+          x,
+          y,
+          vx: -80 - Math.random() * 160,
+          vy: -40 - Math.random() * 80,
+          life: 0.35 + Math.random() * 0.25,
+          size: 3 + Math.random() * 5
+        });
+      }
+    }
+
+    function spawnSmoke(x, y) {
+      particles.push({
+        type: "smoke",
+        x,
+        y,
+        vx: -90 - Math.random() * 70,
+        vy: -18 - Math.random() * 28,
+        life: 0.5 + Math.random() * 0.24,
+        size: 5 + Math.random() * 8
+      });
+    }
+
+    function updateParticle(p, dt) {
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 360 * dt;
+      if (p.type === "smoke") {
+        p.vy -= 520 * dt;
+        p.size += 18 * dt;
+      }
+      p.life -= dt;
+    }
+
+    function collides(a, b) {
+      const ax = a.x + 18;
+      const ay = a.y - a.h + 15;
+      const aw = a.w - 28;
+      const ah = a.h - 18;
+      return ax < b.x + b.w && ax + aw > b.x && ay < b.y && ay + ah > b.y - b.h;
+    }
+
+    function update(dt) {
+      if (state !== "playing") {
+        particles.forEach(p => {
+          updateParticle(p, dt);
+        });
+        particles = particles.filter(p => p.life > 0);
+        return;
+      }
+
+      distance += speed * dt;
+      speed = Math.min(520, 280 + distance / 38);
+      roadScroll = (roadScroll + speed * dt) % 64;
+      wheelSpin += speed * dt * 0.035;
+      if (selectedRide === "motorcycle" && player.onGround && Math.random() < 0.55) {
+        spawnSmoke(player.x + 2, player.y - 8);
+      }
+
+      if (!player.onGround && player.jumpHeld && player.holdTimer > 0) {
+        player.vy += holdLift * dt;
+        player.holdTimer -= dt;
+      }
+
+      player.vy += gravity * dt;
+      player.y += player.vy * dt;
+      if (player.y >= floorY) {
+        if (!player.onGround && player.vy > 180) {
+          spawnDust(player.x + 24, floorY + 16, 5);
+        }
+        player.y = floorY;
+        player.vy = 0;
+        player.onGround = true;
+      }
+
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) spawnBin();
+
+      bins.forEach(bin => {
+        bin.x -= speed * dt;
+        bin.wobble += dt * 8;
+        if (!bin.passed && bin.x + bin.w < player.x) {
+          bin.passed = true;
+          score += 1;
+          updateHud();
+        }
+        if (collides(player, bin)) gameOver();
+      });
+      bins = bins.filter(bin => bin.x + bin.w > -40);
+
+      clouds.forEach(cloud => {
+        cloud.x -= speed * dt * 0.08 * cloud.s;
+        if (cloud.x < -120) {
+          cloud.x = W + 120 + Math.random() * 120;
+          cloud.y = 48 + Math.random() * 80;
+        }
+      });
+
+      particles.forEach(p => {
+        updateParticle(p, dt);
+      });
+      particles = particles.filter(p => p.life > 0);
+    }
+
+    function rect(x, y, w, h, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    }
+
+    function line(points, color, width = 4) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = "square";
+      ctx.lineJoin = "miter";
+      ctx.beginPath();
+      ctx.moveTo(Math.round(points[0][0]), Math.round(points[0][1]));
+      for (let i = 1; i < points.length; i += 1) {
+        ctx.lineTo(Math.round(points[i][0]), Math.round(points[i][1]));
+      }
+      ctx.stroke();
+    }
+
+    function drawCloud(x, y, s) {
+      const p = palette[backgroundMode];
+      rect(x + 4 * s, y + 20 * s, 76 * s, 18 * s, "rgba(15, 17, 27, 0.16)");
+      rect(x, y + 18 * s, 80 * s, 18 * s, p.cloud);
+      rect(x + 16 * s, y + 4 * s, 24 * s, 32 * s, p.cloud);
+      rect(x + 40 * s, y + 10 * s, 38 * s, 26 * s, p.cloud);
+      rect(x + 12 * s, y + 32 * s, 58 * s, 6 * s, "rgba(255, 255, 255, 0.28)");
+    }
+
+    function drawBuilding(x, top, width, bottom, color, windowColor, style) {
+      const height = bottom - top;
+      rect(x + 3, top + 4, width, height, "rgba(10, 12, 18, 0.22)");
+      rect(x, top, width, height, color);
+      rect(x, top, width, 6, "rgba(255, 255, 255, 0.13)");
+      rect(x + width - 3, top, 3, height, "rgba(0, 0, 0, 0.24)");
+
+      if (style % 3 === 0) {
+        rect(x + 8, top - 8, width - 16, 8, color);
+        rect(x + 12, top - 12, width - 24, 4, "rgba(255, 255, 255, 0.12)");
+      } else if (style % 3 === 1) {
+        rect(x + 8, top - 12, width - 16, 12, "rgba(10, 12, 18, 0.28)");
+        rect(x + 12, top - 18, width - 24, 6, color);
+      } else {
+        rect(x + 10, top - 10, width - 20, 10, color);
+        rect(x + 16, top - 16, width - 32, 6, "rgba(255, 255, 255, 0.1)");
+      }
+
+      const cols = Math.max(1, Math.floor((width - 18) / 22));
+      const startX = x + Math.max(8, Math.floor((width - cols * 18) / 2));
+      for (let rowY = top + 18; rowY < bottom - 48; rowY += 26) {
+        for (let col = 0; col < cols; col += 1) {
+          const wx = startX + col * 22;
+          const offset = style % 2 === 0 ? 0 : (col % 2) * 5;
+          rect(wx, rowY + offset, 11, 10, windowColor);
+          rect(wx + 11, rowY + offset, 2, 10, "rgba(0, 0, 0, 0.18)");
+        }
+      }
+
+      rect(x + 5, bottom - 34, width - 10, 20, "rgba(15, 17, 27, 0.26)");
+      rect(x + 10, bottom - 29, Math.max(12, width * 0.28), 15, windowColor);
+      rect(x + width - 22, bottom - 31, 14, 17, "rgba(10, 12, 18, 0.36)");
+      rect(x, bottom - 14, width, 14, "rgba(0, 0, 0, 0.18)");
+    }
+
+    function drawSky() {
+      const p = palette[backgroundMode];
+      rect(0, 0, W, floorY + 22, backgroundMode === "dark" ? "#070810" : "#273f5a");
+
+      for (let i = -1; i < 18; i += 1) {
+        const segment = 68;
+        const x = i * segment - (distance * 0.055) % segment;
+        const top = 100 + Math.abs((i * 17) % 5) * 12;
+        const bottom = floorY + 20;
+        const color = p.farBuildings[Math.abs(i) % p.farBuildings.length];
+        drawBuilding(x, top, segment + 2, bottom, color, p.window, i);
+      }
+
+      for (let i = -1; i < 20; i += 1) {
+        const segment = 58;
+        const x = i * segment - (distance * 0.12) % segment;
+        const top = 158 + Math.abs((i * 23) % 5) * 10;
+        const bottom = floorY + 22;
+        const color = p.nearBuildings[Math.abs(i * 2 + 1) % p.nearBuildings.length];
+        drawBuilding(x, top, segment + 2, bottom, color, p.window, i + 2);
+      }
+
+    }
+
+    function drawRoad() {
+      const p = palette[backgroundMode];
+      rect(0, floorY + 42, W, 92, p.roadDark);
+      rect(0, floorY + 22, W, 36, p.roadMid);
+      rect(0, floorY + 22, W, 8, p.roadTop);
+      rect(0, floorY + 20, W, 8, p.curb);
+      for (let x = -32; x < W + 32; x += 32) {
+        rect(x - (roadScroll * 0.5) % 32, floorY + 24, 14, 4, "rgba(255, 255, 255, 0.13)");
+      }
+      for (let x = -64; x < W + 64; x += 64) {
+        rect(x - roadScroll, floorY + 38, 34, 7, p.lane);
+      }
+    }
+
+    function drawBin(bin) {
+      if (bin.type === "dumpster") {
+        drawDumpster(bin);
+        return;
+      }
+
+      const bob = Math.sin(bin.wobble) * 2;
+      rect(bin.x + 5, bin.y - bin.h + 8 + bob, bin.w, bin.h, "rgba(10, 12, 18, 0.28)");
+      rect(bin.x - 7, bin.y - bin.h - 12 + bob, bin.w + 14, 10, "#173728");
+      rect(bin.x - 4, bin.y - bin.h - 18 + bob, bin.w + 8, 8, "#66c985");
+      rect(bin.x, bin.y - bin.h + bob, bin.w, bin.h, "#173728");
+      rect(bin.x + 4, bin.y - bin.h + 4 + bob, bin.w - 8, bin.h - 8, "#418e61");
+      rect(bin.x + 9, bin.y - bin.h + 12 + bob, bin.w - 18, 9, "#6fd18c");
+      rect(bin.x + bin.w - 13, bin.y - bin.h + 4 + bob, 8, bin.h - 16, "#2c6a4c");
+      rect(bin.x + 8, bin.y - 12 + bob, 10, 10, "#0c0e18");
+      rect(bin.x + bin.w - 18, bin.y - 12 + bob, 10, 10, "#0c0e18");
+      rect(bin.x + bin.w * 0.5 - 5, bin.y - bin.h - 25 + bob, 10, 9, "#dfe7d8");
+    }
+
+    function drawDumpster(bin) {
+      const bob = Math.sin(bin.wobble) * 1.2;
+      const x = bin.x;
+      const y = bin.y + bob;
+      rect(x + 7, y - bin.h + 12, bin.w, bin.h - 4, "rgba(10, 12, 18, 0.3)");
+      rect(x - 4, y - bin.h - 8, bin.w + 8, 10, "#173728");
+      rect(x, y - bin.h, bin.w, bin.h, "#173728");
+      rect(x + 5, y - bin.h + 5, bin.w - 10, bin.h - 10, "#3b8a6c");
+      rect(x + 8, y - bin.h + 10, bin.w - 16, 8, "#67c692");
+      rect(x + bin.w - 16, y - bin.h + 5, 10, bin.h - 14, "#27624c");
+      rect(x + 14, y - bin.h + 24, bin.w - 28, 5, "#1e493a");
+      rect(x + 10, y - 10, 12, 10, "#0c0e18");
+      rect(x + bin.w - 22, y - 10, 12, 10, "#0c0e18");
+      rect(x + bin.w * 0.5 - 18, y - bin.h - 15, 36, 7, "#dfe7d8");
+      rect(x + bin.w * 0.5 - 12, y - bin.h - 13, 24, 3, "#8fa394");
+    }
+
+    function drawBike() {
+      if (selectedRide === "motorcycle") {
+        drawMotorcycle();
+        return;
+      }
+      if (selectedRide === "broom") {
+        drawBroom();
+        return;
+      }
+
+      const x = player.x;
+      const y = player.y;
+      const lean = player.onGround ? Math.sin(wheelSpin) * 2 : -5;
+      const paint = currentPaint();
+      const jumpHeight = Math.max(0, floorY - y);
+      const shadowScale = Math.max(0.35, 1 - jumpHeight / 220);
+      const shadowWidth = 82 * shadowScale;
+      const shadowHeight = Math.max(3, 8 * shadowScale);
+      const shadowAlpha = 0.34 * shadowScale;
+
+      rect(x + 43 - shadowWidth / 2, floorY + 24, shadowWidth, shadowHeight, `rgba(10, 12, 18, ${shadowAlpha})`);
+      drawWheel(x + 16, y + 8, 18);
+      drawWheel(x + 62, y + 8, 18);
+
+      line([[x + 16, y + 8], [x + 38, y - 24 + lean], [x + 62, y + 8], [x + 30, y + 8], [x + 48, y - 2], [x + 62, y + 8]], "#0c0e18", 9);
+      line([[x + 16, y + 8], [x + 38, y - 24 + lean], [x + 62, y + 8], [x + 30, y + 8], [x + 48, y - 2], [x + 62, y + 8]], paint.color, 5);
+      line([[x + 18, y + 6], [x + 38, y - 20 + lean], [x + 59, y + 6]], paint.shine, 2);
+
+      rect(x + 28, y - 33 + lean, 28, 7, "#0c0e18");
+      rect(x + 32, y - 36 + lean, 20, 6, "#2b2b34");
+      rect(x + 56, y - 28 + lean, 24, 6, "#0c0e18");
+      rect(x + 60, y - 31 + lean, 18, 4, "#dfe7d8");
+      rect(x + 18, y - 58 + lean, 30, 31, "#9d2e48");
+      rect(x + 23, y - 60 + lean, 23, 27, "#f26d5b");
+      rect(x + 28, y - 58 + lean, 16, 6, "#ff9a6c");
+      rect(x + 25, y - 73 + lean, 22, 18, "#7a3f32");
+      rect(x + 29, y - 72 + lean, 17, 15, "#f0bc7a");
+      rect(x + 27, y - 80 + lean, 24, 8, "#0c0e18");
+      rect(x + 42, y - 70 + lean, 5, 5, "#0c0e18");
+      rect(x + 11, y - 36 + lean, 18, 25, "#182e5a");
+      rect(x + 16, y - 34 + lean, 12, 21, "#2f5d87");
+      rect(x + 42, y - 33 + lean, 18, 28, "#182e5a");
+      rect(x + 46, y - 31 + lean, 12, 24, "#2f5d87");
+      rect(x + 7, y - 15 + lean, 18, 8, "#dfe7d8");
+      rect(x + 49, y - 9 + lean, 18, 8, "#dfe7d8");
+    }
+
+    function drawMotorcycle() {
+      const x = player.x - 2;
+      const y = player.y;
+      const lean = player.onGround ? Math.sin(wheelSpin) * 1.5 : -4;
+      const paint = currentPaint();
+      const jumpHeight = Math.max(0, floorY - y);
+      const shadowScale = Math.max(0.35, 1 - jumpHeight / 220);
+      rect(x + 44 - (96 * shadowScale) / 2, floorY + 25, 96 * shadowScale, Math.max(4, 9 * shadowScale), `rgba(10, 12, 18, ${0.38 * shadowScale})`);
+
+      drawWheel(x + 12, y + 8, 20);
+      drawWheel(x + 76, y + 8, 21);
+      rect(x + 9, y - 18 + lean, 72, 24, "#0c0e18");
+      rect(x + 16, y - 25 + lean, 55, 22, paint.color);
+      rect(x + 40, y - 31 + lean, 34, 10, paint.shine);
+      rect(x + 3, y - 10 + lean, 20, 10, "#2b2b34");
+      rect(x + 70, y - 22 + lean, 24, 8, "#dfe7d8");
+      rect(x - 7, y - 8 + lean, 17, 7, "#666a72");
+      rect(x + 22, y - 48 + lean, 28, 26, "#9d2e48");
+      rect(x + 27, y - 51 + lean, 20, 22, "#f26d5b");
+      rect(x + 30, y - 68 + lean, 18, 16, "#f0bc7a");
+      rect(x + 28, y - 75 + lean, 24, 8, "#0c0e18");
+      rect(x + 14, y - 27 + lean, 14, 24, "#182e5a");
+      rect(x + 53, y - 30 + lean, 14, 27, "#182e5a");
+      rect(x + 8, y - 5 + lean, 16, 7, "#dfe7d8");
+      rect(x + 63, y - 3 + lean, 17, 7, "#dfe7d8");
+    }
+
+    function drawBroom() {
+      const x = player.x;
+      const y = player.y - 4;
+      const lean = player.onGround ? Math.sin(wheelSpin * 0.6) * 2 : -7;
+      const jumpHeight = Math.max(0, floorY - player.y);
+      const shadowScale = Math.max(0.3, 1 - jumpHeight / 220);
+      rect(x + 40 - (74 * shadowScale) / 2, floorY + 25, 74 * shadowScale, Math.max(3, 7 * shadowScale), `rgba(10, 12, 18, ${0.28 * shadowScale})`);
+
+      line([[x + 2, y - 6 + lean], [x + 76, y - 18 + lean]], "#4c2f1f", 9);
+      line([[x + 6, y - 8 + lean], [x + 72, y - 19 + lean]], "#9a693f", 4);
+      rect(x - 11, y - 12 + lean, 18, 18, "#b67b3f");
+      rect(x - 18, y - 16 + lean, 12, 26, "#d49a52");
+      rect(x - 25, y - 10 + lean, 12, 19, "#8a552f");
+      rect(x + 24, y - 50 + lean, 27, 29, "#9d2e48");
+      rect(x + 29, y - 53 + lean, 20, 25, "#f26d5b");
+      rect(x + 31, y - 69 + lean, 18, 16, "#f0bc7a");
+      rect(x + 28, y - 76 + lean, 24, 8, "#0c0e18");
+      rect(x + 19, y - 25 + lean, 16, 23, "#182e5a");
+      rect(x + 47, y - 27 + lean, 14, 22, "#182e5a");
+      rect(x + 15, y - 3 + lean, 16, 7, "#dfe7d8");
+      rect(x + 54, y - 8 + lean, 16, 7, "#dfe7d8");
+    }
+
+    function drawWheel(x, y, r) {
+      ctx.strokeStyle = "#07080d";
+      ctx.lineWidth = 9;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = "#2c2d38";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(x, y, r - 4, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = "#dfe7d8";
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 4; i += 1) {
+        const a = wheelSpin + i * Math.PI / 2;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+        ctx.stroke();
+      }
+      rect(x - 3, y - 3, 6, 6, currentPaint().color);
+    }
+
+    function drawParticles() {
+      particles.forEach(p => {
+        const color = p.type === "smoke"
+          ? `rgba(223, 231, 216, ${Math.max(0, p.life * 0.9)})`
+          : `rgba(199, 209, 197, ${Math.max(0, p.life * 2)})`;
+        rect(p.x, p.y, p.size, p.size, color);
+      });
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      drawSky();
+      drawRoad();
+      bins.forEach(drawBin);
+      drawBike();
+      drawParticles();
+
+      if (state === "ready") {
+        rect(player.x - 8, floorY - 98, 94, 12, "#efcf5a");
+      }
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.033, (now - last) / 1000);
+      last = now;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener("keydown", event => {
+      if (event.code === "Space" || event.code === "ArrowUp") {
+        event.preventDefault();
+        player.jumpHeld = true;
+        jump();
+      }
+      if (event.code === "KeyR") {
+        reset();
+      }
+    });
+
+    window.addEventListener("keyup", event => {
+      if (event.code === "Space" || event.code === "ArrowUp") {
+        player.jumpHeld = false;
+      }
+    });
+
+    canvas.addEventListener("pointerdown", () => {
+      player.jumpHeld = true;
+      jump();
+    });
+
+    startButton.addEventListener("click", () => {
+      reset();
+    });
+
+    storeButton.addEventListener("click", () => {
+      showStoreMenu();
+    });
+
+    backButton.addEventListener("click", () => {
+      showHomeMenu(menuSummary.textContent, startButton.textContent);
+    });
+
+    menuButton.addEventListener("click", () => {
+      if (state === "playing") {
+        state = "ready";
+      }
+      showHomeMenu("Paused. Visit the store or start a fresh ride.", "Start Ride");
+    });
+
+    window.addEventListener("pointerup", () => {
+      player.jumpHeld = false;
+    });
+
+    updateHud();
+    draw();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
